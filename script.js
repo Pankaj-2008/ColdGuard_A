@@ -1,5 +1,7 @@
 "use strict";
 
+const BACKEND_URL = "https://coldguard-backend-x2vc.onrender.com";
+
 let chart = null;
 let timer = null;
 let isStreaming = true;
@@ -148,7 +150,6 @@ async function updateUI(d) {
     $("kpiAlerts").textContent = alertCount;
     $("kpiAlertsSub").textContent = ai.title;
     addLog(ai, d);
-    // फक्त खरा 'Motor Wear' फॉल्ट आल्यावरच ईमेल जाईल (Door Open वर नाही)
     if (ai.key === "fault") {
       sendEmail(ai, d);
     }
@@ -177,7 +178,7 @@ function addLog(ai, d) {
 async function sendEmail(ai, d) {
   $("emailStatus").textContent = "Sending...";
   try {
-    const res = await fetch("http://localhost:5000/send-alert", {
+    const res = await fetch(`${BACKEND_URL}/send-alert`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -190,7 +191,7 @@ async function sendEmail(ai, d) {
     if (!res.ok) throw new Error();
     $("emailStatus").textContent = `Sent (${new Date().toLocaleTimeString()})`;
   } catch {
-    $("emailStatus").textContent = "Offline (Run node server.js)";
+    $("emailStatus").textContent = "Offline / Waking up...";
     lastEmailKey = "normal";
   }
 }
@@ -293,13 +294,13 @@ function renderRelayButton(isOn, source) {
 
 async function syncRelayFromServer() {
   try {
-    const res = await fetch("http://localhost:5000/relay-status");
+    const res = await fetch(`${BACKEND_URL}/relay-status`);
     if (res.ok) {
       const data = await res.json();
       renderRelayButton(data.isOn, data.updatedBy);
     }
   } catch {
-    // Email/Relay server offline असल्यास काही करू नको
+    // Render server offline किंवा sleep mode मध्ये असल्यास काही करू नको
   }
 }
 
@@ -309,13 +310,13 @@ if (relayBtn) {
     const nextState = !currentRelayOn;
     renderRelayButton(nextState, "Dashboard");
     try {
-      await fetch("http://localhost:5000/relay", {
+      await fetch(`${BACKEND_URL}/relay`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isOn: nextState, source: "Dashboard" }),
       });
     } catch {
-      alert("Relay server (node server.js) offline आहे.");
+      alert("Render backend offline आहे किंवा सुरू होत आहे (काही सेकंदांनी पुन्हा ट्राय कर).");
     }
   });
 }
