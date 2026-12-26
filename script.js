@@ -1,6 +1,6 @@
 "use strict";
 
-const BACKEND_URL = "https://coldguard-backend-x2vc.onrender.com";
+const BACKEND_URL = "http://localhost:5000";
 
 let chart = null;
 let timer = null;
@@ -191,7 +191,7 @@ async function sendEmail(ai, d) {
     if (!res.ok) throw new Error();
     $("emailStatus").textContent = `Sent (${new Date().toLocaleTimeString()})`;
   } catch {
-    $("emailStatus").textContent = "Offline / Waking up...";
+    $("emailStatus").textContent = "Server Offline";
     lastEmailKey = "normal";
   }
 }
@@ -300,7 +300,7 @@ async function syncRelayFromServer() {
       renderRelayButton(data.isOn, data.updatedBy);
     }
   } catch {
-    // Render server offline किंवा sleep mode मध्ये असल्यास काही करू नको
+    // Local backend offline असल्यास काही करू नको
   }
 }
 
@@ -316,7 +316,7 @@ if (relayBtn) {
         body: JSON.stringify({ isOn: nextState, source: "Dashboard" }),
       });
     } catch {
-      alert("Render backend offline आहे किंवा सुरू होत आहे (काही सेकंदांनी पुन्हा ट्राय कर).");
+      alert("Local backend server (node server.js) offline आहे. कृपया आधी server सुरू करा.");
     }
   });
 }
