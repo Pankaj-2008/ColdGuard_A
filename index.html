@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ColdGuard AI — Monitoring Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- 1. TOP HEADER -->
+    <header class="title-bar">
+      <div class="brand">
+        <div class="logo-box">❄️</div>
+        <div>
+          <h1>ColdGuard <span>AI</span></h1>
+          <p>Predictive Cold-Chain Monitoring • Random Forest ML</p>
+        </div>
+      </div>
+
+      <div class="top-status">
+        <div class="ai-pill normal" id="aiPill">
+          <span class="pill-dot"></span> Normal Cooling Operation
+        </div>
+        <span class="live-tag" id="modeBadge">LIVE</span>
+        <button class="btn" id="streamBtn">⏸ Pause</button>
+        <button class="btn" id="relayToggleBtn" style="border-color:#10b981; color:#047857;">❄️ Relay: OFF</button>
+        <button class="btn primary" id="testEmailBtn">✉ Test Email</button>
+      </div>
+    </header>
+
+    <!-- 2. TAB & QUICK METRICS BAR -->
+    <nav class="tab-bar">
+      <div class="tabs-left">
+        <button class="tab active" data-tab="monitor">📈 Live Monitor</button>
+        <button class="tab" data-tab="logs">📄 Incident Logs</button>
+        <button class="tab" data-tab="info">🛡️ System Status</button>
+      </div>
+
+      <div class="quick-chips">
+        <span class="chip">💚 Health: <b id="healthScore" class="txt-green">99%</b></span>
+        <span class="chip">🕒 RUL: <b id="rulValue" class="txt-blue">&gt; 24 Hrs</b></span>
+        <span class="chip">🛡️ Confidence: <b id="confidenceVal" class="txt-blue">98%</b></span>
+      </div>
+    </nav>
+
+    <!-- 3. MAIN WORKSPACE -->
+    <main class="workspace">
+
+      <!-- TAB 1: LIVE MONITOR -->
+      <section class="tab-content active" id="tab-monitor">
+        <div class="split-layout">
+
+          <!-- LEFT: Live Sensor Chart Card -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Live Sensor Data Stream</h2>
+                <p>Continuous telemetry display (Temp, Vibration, Current)</p>
+              </div>
+              <div class="preset-btns">
+                <button class="preset active" data-preset="normal">🟢 Normal</button>
+                <button class="preset" data-preset="door">🟠 Door Open</button>
+                <button class="preset" data-preset="fault">🔴 Motor Wear</button>
+              </div>
+            </div>
+
+            <div class="chart-wrap">
+              <canvas id="liveChart"></canvas>
+            </div>
+          </div>
+
+          <!-- RIGHT: Sensor Details & Limits Card -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Sensor Details &amp; Limits</h2>
+                <p>Live values vs. Starting point &amp; Permissible limit</p>
+              </div>
+            </div>
+
+            <div class="limit-list">
+
+              <!-- Internal Temperature -->
+              <div class="sensor-row">
+                <div class="s-icon blue">🌡️</div>
+                <div class="s-body">
+                  <div class="limit-top">
+                    <span>Internal Temperature</span>
+                    <strong class="mono val-badge blue" id="valTemp">4.2 °C</strong>
+                  </div>
+                  <div class="track">
+                    <div class="fill blue" id="fillTemp" style="width: 28%;"></div>
+                    <span class="dot-start blue" style="left: 13%;" title="Start: 2.0 °C"></span>
+                    <span class="dot-limit" style="left: 53%;" title="Limit: 8.0 °C"></span>
+                  </div>
+                  <div class="limit-meta"><span>Start: 2.0°C</span><span class="lim-txt">Limit: 8.0°C</span></div>
+                </div>
+              </div>
+
+              <!-- Bearing Vibration -->
+              <div class="sensor-row">
+                <div class="s-icon purple">〰️</div>
+                <div class="s-body">
+                  <div class="limit-top">
+                    <span>Bearing Vibration (RMS)</span>
+                    <strong class="mono val-badge purple" id="valVib">1.09 mm/s</strong>
+                  </div>
+                  <div class="track">
+                    <div class="fill purple" id="fillVib" style="width: 22%;"></div>
+                    <span class="dot-start purple" style="left: 10%;" title="Start: 0.5 mm/s"></span>
+                    <span class="dot-limit" style="left: 44%;" title="Limit: 2.2 mm/s"></span>
+                  </div>
+                  <div class="limit-meta"><span>Start: 0.5 mm/s</span><span class="lim-txt">Limit: 2.2 mm/s</span></div>
+                </div>
+              </div>
+
+              <!-- Compressor Current -->
+              <div class="sensor-row">
+                <div class="s-icon orange">⚡</div>
+                <div class="s-body">
+                  <div class="limit-top">
+                    <span>Compressor Current</span>
+                    <strong class="mono val-badge orange" id="valCur">1.65 A</strong>
+                  </div>
+                  <div class="track">
+                    <div class="fill orange" id="fillCur" style="width: 37%;"></div>
+                    <span class="dot-start orange" style="left: 22%;" title="Start: 1.0 A"></span>
+                    <span class="dot-limit" style="left: 47%;" title="Limit: 2.1 A"></span>
+                  </div>
+                  <div class="limit-meta"><span>Start: 1.0 A</span><span class="lim-txt">Limit: 2.1 A</span></div>
+                </div>
+              </div>
+
+              <!-- Acoustic Noise -->
+              <div class="sensor-row">
+                <div class="s-icon teal">🔊</div>
+                <div class="s-body">
+                  <div class="limit-top">
+                    <span>Acoustic Noise</span>
+                    <strong class="mono val-badge teal" id="valSnd">49.0 dB</strong>
+                  </div>
+                  <div class="track">
+                    <div class="fill teal" id="fillSnd" style="width: 38%;"></div>
+                    <span class="dot-start teal" style="left: 15%;" title="Start: 40 dB"></span>
+                    <span class="dot-limit" style="left: 55%;" title="Limit: 58 dB"></span>
+                  </div>
+                  <div class="limit-meta"><span>Start: 40 dB</span><span class="lim-txt">Limit: 58 dB</span></div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Legend -->
+            <div class="legend">
+              <div class="leg-item"><span class="dot-sample blue"></span> Starting Point</div>
+              <div class="leg-item"><span class="dot-sample red"></span> Permissible Limit</div>
+              <div class="leg-item door-tag" id="doorStatusBadge">Door: <b>CLOSED</b></div>
+            </div>
+
+            <!-- Compact Manual Sliders -->
+            <div class="manual-box">
+              <div class="manual-row">
+                <label><span>Temp</span> <input type="range" id="inTemp" min="0" max="15" step="0.1" value="4.2"></label>
+                <label><span>Vib</span> <input type="range" id="inVib" min="0" max="5" step="0.05" value="1.09"></label>
+              </div>
+              <div class="manual-row">
+                <label><span>Current</span> <input type="range" id="inCur" min="0" max="4.5" step="0.05" value="1.65"></label>
+                <label><span>Door</span>
+                  <select id="inDoor">
+                    <option value="0">Closed</option>
+                    <option value="1">Open</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 4. BOTTOM 4 KPI SUMMARY CARDS -->
+        <div class="kpi-grid">
+          <div class="kpi-card green">
+            <div class="kpi-icon green">🛡️</div>
+            <div>
+              <span class="kpi-label">System Health</span>
+              <strong class="kpi-val" id="kpiHealth">99%</strong>
+              <span class="kpi-sub green" id="kpiHealthSub">Excellent</span>
+            </div>
+          </div>
+
+          <div class="kpi-card blue">
+            <div class="kpi-icon blue">🕒</div>
+            <div>
+              <span class="kpi-label">RUL (Remaining Useful Life)</span>
+              <strong class="kpi-val" id="kpiRul">&gt; 24 Hrs</strong>
+              <span class="kpi-sub muted">Remaining</span>
+            </div>
+          </div>
+
+          <div class="kpi-card purple">
+            <div class="kpi-icon purple">🧠</div>
+            <div>
+              <span class="kpi-label">Model Confidence</span>
+              <strong class="kpi-val" id="kpiConf">98%</strong>
+              <span class="kpi-sub purple">High Confidence</span>
+            </div>
+          </div>
+
+          <div class="kpi-card orange">
+            <div class="kpi-icon orange">🔔</div>
+            <div>
+              <span class="kpi-label">Active Alerts</span>
+              <strong class="kpi-val" id="kpiAlerts">0</strong>
+              <span class="kpi-sub muted" id="kpiAlertsSub">No Active Alerts</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INCIDENT LOGS -->
+      <section class="tab-content" id="tab-logs">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Detected Anomalies &amp; Alerts</h2>
+              <p>Complete history of compressor warnings and door events</p>
+            </div>
+            <button class="btn" id="clearLogsBtn">Clear Logs</button>
+          </div>
+          <div class="log-list" id="logList">
+            <p class="empty-msg">No anomalies detected yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SYSTEM STATUS -->
+      <section class="tab-content" id="tab-info">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Backend Connections</h2>
+              <p>Live status of Python ML engine and Node.js email server</p>
+            </div>
+          </div>
+          <div class="status-grid">
+            <div class="status-tile"><span>Python ML API (Port 5001)</span><strong id="mlStatus">Checking...</strong></div>
+            <div class="status-tile"><span>Email Server (Port 5000)</span><strong id="emailStatus">Ready</strong></div>
+            <div class="status-tile"><span>Active Model</span><strong>Random Forest Classifier</strong></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
